@@ -1,3 +1,5 @@
+### DESCRIÇÃO DA PROPOSTA EM ATIVIDADE.md
+
 # PSI-Microcontroladores2-Aula12
 Atividade: Sincronismo, Detecção de Colisão e Integridade
 
