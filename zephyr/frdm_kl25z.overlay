@@ -12,14 +12,6 @@
         status = "okay";
     };
 
-    &gpioc: gpio@400ff080 {
-        status = "okay";
-    };
-
-    &gpioe: gpio@400ff100{
-        status = "okay";
-    };
-
 };
 
 &pinctrl {

@@ -95,7 +95,7 @@ void transmissao(void *p1, void *p2, void *p3){
 
     k_msleep(200);
 
-    //LOG_INF("Inicio da transmissão\n");
+    LOG_INF("Inicio da transmissão\n");
         while(duracao < 4800){
             sleep_rand = sys_rand32_get() % 4600;
             if(sleep_rand < 460){
@@ -107,11 +107,10 @@ void transmissao(void *p1, void *p2, void *p3){
 
             if(sleep_rand < (4800 - duracao)){
                 cor_rand = (sys_rand32_get() % 6) + 1;
-                //LOG_INF("Numero: %d\n", cor_rand);
-                uart_poll_out_u16(uart1, 5000);
-                uart_poll_out_u16(uart1, cor_rand);
-                uart_poll_out_u16(uart1, 5001);
-                uart_poll_out_u16(uart1, sleep_rand);
+                LOG_INF("Numero: %d\n", cor_rand);
+                LOG_INF("Tempo: %d\n", sleep_rand);
+                //uart_poll_out_u16(uart1, cor_rand);
+                //uart_poll_out_u16(uart1, sleep_rand);
                 acender_led(cor_rand);
                 k_busy_wait(sleep_rand*1000);
             }
@@ -119,7 +118,7 @@ void transmissao(void *p1, void *p2, void *p3){
             duracao = atual - inicio;
         }
         k_busy_wait(200*1000);
-        //LOG_INF("Fim da transmissao\n");
+        LOG_INF("Fim da transmissao\n");
         gpio_pin_set_dt(&ledVerde, 0);
         gpio_pin_set_dt(&ledVermelho, 0);
         gpio_pin_set_dt(&ledAzul, 0);
@@ -130,7 +129,7 @@ void transmissao(void *p1, void *p2, void *p3){
 
 void recepcao(void *p1, void *p2, void *p3){
     while(1){
-        uint16_t sleep = 0, cor = 0, rx_buf[4] = {0};
+        uint16_t sleep = 0, cor = 0, rx_buf[2] = {0};
         uint64_t inicio, atual, duracao = 0;
         gpio_pin_set_dt(&ledVerde, 0);
         gpio_pin_set_dt(&ledVermelho, 0);
@@ -138,32 +137,42 @@ void recepcao(void *p1, void *p2, void *p3){
         gpio_pin_set(portaA, led_tx, 0);
         inicio = k_uptime_get();
         k_msleep(200);
-        //LOG_INF("Inicio da recepcao\n");
-        while(duracao < 4900){
+        LOG_INF("Inicio da recepcao\n");
+       while(duracao < 4900){
             int filled = 0;
-            while (filled < 4) {
+            while (filled < 2) {
                 int ret = uart_poll_in_u16(uart1, &rx_buf[filled]);
                 if (ret >= 0) {
                     filled++;
+                } else {
+                    k_msleep(1);
+                }
+                atual = k_uptime_get();
+                duracao = atual - inicio;
+                if(duracao > 4900){
+                    LOG_ERR("Não houveram mensagens lidas!");
+                    break;
                 }
             }
-
-            for(int i = 0; i < 3; i++){
-                if(rx_buf[i] == 5000){
-                    cor = rx_buf[i+1];
-                }
-                if(rx_buf[i] == 5001){
-                    sleep = rx_buf[i+1];
-                }
+            if(rx_buf[0] < rx_buf[1]){
+                cor = rx_buf[0];
+                sleep = rx_buf[1];
+            } else {
+                cor = rx_buf[1];
+                sleep = rx_buf[0];
             }
+            LOG_INF("Numero: %d\n", cor);
+            LOG_INF("Tempo: %d\n", sleep);
+            k_msleep(200);
             acender_led(cor);
             k_msleep(sleep);
             atual = k_uptime_get();
             duracao = atual - inicio;
         }
-        //LOG_INF("Fim da recepcao\n");    
+        LOG_INF("Fim da recepcao\n");    
     }
 }
+
 
 int main(void)
 {
@@ -181,7 +190,7 @@ int main(void)
     gpio_pin_configure_dt(&ledVermelho, GPIO_OUTPUT_INACTIVE);
     gpio_pin_configure_dt(&ledAzul, GPIO_OUTPUT_INACTIVE);
 
-	if (!device_is_ready(uart1)) {
+    if (!device_is_ready(uart1)) {
 		LOG_ERR("UART device not found!");
 		return 0;
 	}
